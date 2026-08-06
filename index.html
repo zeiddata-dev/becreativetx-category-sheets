@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="press">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>be creative — Category Study: Drinkware</title>
+<meta name="description" content="Promotional drinkware impression data, set as a one-page category sheet.">
+<link rel="icon" href="assets/monogram_black.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="tag">Theme</span>
+  <span id="themeBtns"></span>
+  <span class="spacer"></span>
+  <span class="hint" id="themeHint"></span>
+  <button class="print" onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div class="themenote">Print at 8.5 × 11 in, no scaling, background graphics on.</div>
+
+<script src="data.js"></script>
+<script>
+/* ───────────────────────────────────────────────────────────────
+   RENDERER
+   Reads SHEET from data.js and writes the page. Layout lives in
+   styles.css; content lives in data.js; this file only assembles.
+   ─────────────────────────────────────────────────────────────── */
+
+const RANK = ["var(--r1)", "var(--r2)", "var(--r3)", "var(--r4)"];
+
+/* Dot field: emits exactly SHEET.hero.markCount marks. */
+function markField(count) {
+  const cols  = 26;
+  const rows  = Math.ceil(count / cols);
+  const pitch = 6, dot = 2.4;
+  const w = cols * pitch, h = rows * pitch;
+  let out = "", n = 0;
+  for (let r = 0; r < rows && n < count; r++) {
+    for (let c = 0; c < cols && n < count; c++, n++) {
+      const fill = r < rows - 6 ? "var(--marks-a)" : "var(--marks-b)";
+      out += `<rect x="${(c*pitch).toFixed(1)}" y="${(r*pitch).toFixed(1)}" width="${dot}" height="${dot}" fill="${fill}"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="${count} marks">${out}</svg>`;
+}
+
+/* Original line-drawn tumbler. Edit paths here to redraw. */
+const TUMBLER = `
+<svg viewBox="470 148 148 320" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="512" y="158" width="10" height="48" rx="4" fill="var(--paper)"/>
+    <path d="M586 258 C 616 266, 616 352, 586 360 L 586 345 C 603 339, 603 279, 586 273 Z" fill="var(--paper)"/>
+    <rect x="480" y="196" width="108" height="27" rx="6" fill="var(--mist)"/>
+    <path d="M482 223 L586 223 L574 438 Q573 452 559 452 L509 452 Q495 452 494 438 Z" fill="var(--paper)"/>
+  </g>
+  <line x1="486" y1="252" x2="582" y2="252" stroke="var(--accent)" stroke-width="1.6"/>
+  <line x1="489" y1="258" x2="580" y2="258" stroke="var(--mist)" stroke-width="1"/>
+  <image href="assets/monogram_black.png" x="495" y="340" width="78" height="37.4" opacity="0.13"/>
+</svg>`;
+
+function render() {
+  const d = SHEET;
+
+  const strip = d.strip.map(c => `
+    <div class="cell">
+      <div class="v">${c.value}</div>
+      <div class="l">${c.lines.join("<br>")}</div>
+    </div>`).join("");
+
+  const bars = d.bars.items.map((b, i) => `
+    <div class="row">
+      <div class="lab">${b.label}</div>
+      <div class="track">
+        <div class="fill" style="width:${b.value * 0.92}%;background:${RANK[i % 4]}"></div>
+        <div class="val">${b.value}%</div>
+      </div>
+    </div>`).join("");
+
+  const attrs = d.attrs.items.map(a => `
+    <div>
+      <div class="v">${a.value}%</div>
+      <div class="l">${a.label}</div>
+      <div class="track"><i style="width:${a.value}%"></i></div>
+    </div>`).join("");
+
+  document.getElementById("sheet").innerHTML = `
+    <div class="hd">
+      <div>
+        <div class="logo"></div>
+        <div class="regbar"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="right">
+        <div class="kicker">${d.header.eyebrow}</div>
+        <div class="cat">${d.header.title}</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="left">
+        <div class="kicker">${d.hero.kicker}</div>
+        <div class="figure">${d.hero.figure}</div>
+        <div class="deck">${d.hero.deck.join("<br>")}</div>
+        <div class="hr"></div>
+        <div class="note">
+          <div class="badge">${d.hero.badge}</div>
+          <div>
+            <div class="t">${d.hero.noteTitle}</div>
+            <div class="b">${d.hero.noteBody}</div>
+          </div>
+        </div>
+      </div>
+      <div class="art">
+        <div class="tumbler">${TUMBLER}</div>
+        <div class="marks">
+          ${markField(d.hero.markCount)}
+          <div class="cap">${d.hero.markNote}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="strip">${strip}</div>
+
+    <div class="bars">
+      <div class="head">
+        <div class="kicker muted">${d.bars.title}</div>
+        <div class="n">${d.bars.note}</div>
+      </div>
+      <div class="rows">${bars}</div>
+    </div>
+
+    <div class="attrs">
+      <div class="kicker muted">${d.attrs.title}</div>
+      <div class="grid">${attrs}</div>
+    </div>
+
+    <div class="band">
+      <div class="v">${d.band.value}</div>
+      <div class="copy">
+        <div class="a">${d.band.lead}</div>
+        <div class="b">${d.band.sub}</div>
+      </div>
+      <div class="divider"></div>
+      <div class="id">
+        <div class="logo"></div>
+        <div class="url">${d.band.url}</div>
+      </div>
+    </div>
+
+    <div class="ft">
+      <div class="pos">${d.footer.positioning}</div>
+      <div class="meta">
+        <span>${d.footer.source}</span>
+        <span>${d.footer.address}</span>
+      </div>
+    </div>`;
+}
+
+/* ── Theme switcher ─────────────────────────────────────────── */
+function setTheme(key) {
+  document.documentElement.dataset.theme = key;
+  localStorage.setItem("sheet-theme", key);
+  document.getElementById("themeHint").textContent = THEMES[key].note;
+  document.querySelectorAll("#themeBtns button")
+    .forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key));
+}
+
+function buildThemeBtns() {
+  document.getElementById("themeBtns").innerHTML =
+    Object.entries(THEMES)
+      .map(([k, t]) => `<button data-k="${k}" onclick="setTheme('${k}')">${t.label}</button>`)
+      .join(" ");
+}
+
+/* ── Fit-to-screen (screen only; print uses true 8.5in) ─────── */
+function fit() {
+  const stage = document.getElementById("stage");
+  const s = Math.min(1, (window.innerWidth - 40) / (8.5 * 96));
+  stage.style.transform = `scale(${s})`;
+  stage.style.height = `${11 * 96 * s}px`;
+}
+
+render();
+buildThemeBtns();
+setTheme(localStorage.getItem("sheet-theme") || "press");
+fit();
+addEventListener("resize", fit);
+</script>
+</body>
+</html>
